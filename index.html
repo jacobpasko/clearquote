@@ -4,384 +4,444 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ClearQuote — Business Estimates</title>
+<title>ClearQuote — Simple Business Estimates</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080b16;color:#f4f5ff;font-family:Arial,sans-serif}
-header{background:#11172a;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;border-bottom:1px solid #27304a}
-.logo{font-size:25px;font-weight:bold;color:#55c7ff}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:#c5cce0;text-decoration:none;font-size:14px}
-nav a:hover{color:#55c7ff}
-main{max-width:1150px;margin:auto;padding:35px 20px}
-.hero{margin-bottom:30px}
-.hero h1{font-size:34px;margin-bottom:8px}
-.muted{color:#9ba7c3}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin:25px 0}
-.stat,.panel,.plan{background:#121a2d;border:1px solid #283450;border-radius:14px;padding:22px}
-.stat h3{font-size:14px;color:#a9b5ce;font-weight:normal}
-.stat strong{font-size:30px}
-.panel{margin:25px 0}
-h2{margin-top:0}
-.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
-label{display:block;font-size:13px;color:#bac5dc;margin-bottom:7px}
-input,textarea{width:100%;padding:12px;background:#080e1d;border:1px solid #354260;border-radius:8px;color:white;font-size:15px}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #20263a}
+.logo{font-size:25px;font-weight:800;color:#55c8ff}
+main{max-width:1050px;margin:35px auto;padding:0 18px}
+.panel{background:#11182a;border:1px solid #26314b;border-radius:14px;padding:22px;margin-bottom:20px}
+h1,h2,h3{margin-top:0}
+h1{font-size:30px}
+label{display:block;margin:13px 0 6px;color:#bdc8df;font-size:14px}
+input,textarea{width:100%;padding:12px;background:#080e1c;border:1px solid #303d59;border-radius:8px;color:white;font-size:15px}
 textarea{min-height:85px;resize:vertical}
-button{background:#168edb;color:white;border:0;padding:12px 17px;border-radius:8px;cursor:pointer;font-weight:bold;margin:8px 5px 0 0}
-button:hover{opacity:.85}
-.danger{background:#b42335}
-.green{background:#16834a}
-.quote{display:none;background:white;color:#222;padding:30px;border-radius:10px;margin-top:20px}
-.quote h2,.quote h3{color:#17243b}
-.quote button{color:white}
-.saved-card{padding:17px 0;border-bottom:1px solid #354260}
-.saved-card h3{margin-bottom:5px}
-.approval{border-top:1px solid #ccc;padding-top:15px;margin-top:20px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
-.plan h3{color:#55c7ff}
-.price{font-size:30px;font-weight:bold}
-footer{text-align:center;color:#8793ae;padding:30px}
-@media(max-width:600px){.hero h1{font-size:27px}header{align-items:flex-start}nav{gap:12px}}
+button{background:#278de0;color:white;border:0;border-radius:8px;padding:12px 17px;font-weight:bold;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#27334d}
+button.danger{background:#a53b4a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:#0b1222;border:1px solid #26314b;border-radius:10px;padding:17px}
+.stat strong{display:block;font-size:25px;color:#55c8ff;margin-top:8px}
+.quote{padding:16px 0;border-bottom:1px solid #26314b}
+.quote:last-child{border:0}
+.muted{color:#aab5cc;font-size:14px}
+.total{font-size:25px;font-weight:bold;color:#55c8ff}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:8px;background:#172a43;margin:12px 0;color:#cfeaff}
+.error{background:#3a1b27;color:#ffd9df}
+a{color:#70caff;overflow-wrap:anywhere}
+@media(max-width:650px){.grid,.stats{grid-template-columns:1fr}header{padding:16px}}
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">ClearQuote</div>
-  <nav>
-    <a href="#dashboard">Dashboard</a>
-    <a href="#create">Create Quote</a>
-    <a href="#saved">Saved Quotes</a>
-    <a href="#pricing">Pricing</a>
-  </nav>
+  <div class="muted" id="headerStatus">Simple business estimates</div>
 </header>
 
 <main>
-<section class="hero">
-  <h1>Simple business tools.</h1>
-  <p class="muted">Create professional estimates and keep your business organized.</p>
-</section>
+  <section id="authScreen" class="panel">
+    <h1>Welcome to ClearQuote</h1>
+    <p class="muted">Create an account to save and manage your estimates online.</p>
+    <label>Email address</label>
+    <input id="authEmail" type="email" placeholder="you@example.com">
+    <label>Password</label>
+    <input id="authPassword" type="password" placeholder="At least 6 characters">
+    <button onclick="signIn()">Sign In</button>
+    <button class="secondary" onclick="signUp()">Create Free Account</button>
+    <div id="authMessage" class="notice hidden"></div>
+  </section>
 
-<section id="dashboard">
-  <h2>Business Overview</h2>
-  <div class="stats">
-    <div class="stat"><h3>Total Quotes</h3><strong id="totalQuotes">0</strong></div>
-    <div class="stat"><h3>Approved Quotes</h3><strong id="approvedQuotes">0</strong></div>
-    <div class="stat"><h3>Potential Revenue</h3><strong id="potentialRevenue">$0.00</strong></div>
-  </div>
-</section>
+  <section id="appScreen" class="hidden">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <h1>Business Dashboard</h1>
+          <p class="muted">Your estimates, customers, and approvals.</p>
+        </div>
+        <button class="secondary" onclick="signOut()">Sign Out</button>
+      </div>
+      <label>Your business name</label>
+      <input id="businessName" placeholder="Your business name">
+      <button class="secondary" onclick="saveProfile()">Save Business Name</button>
+      <div class="stats" style="margin-top:20px">
+        <div class="stat">Total Quotes<strong id="totalQuotes">0</strong></div>
+        <div class="stat">Approved Quotes<strong id="approvedQuotes">0</strong></div>
+        <div class="stat">Potential Revenue<strong id="potentialRevenue">$0.00</strong></div>
+      </div>
+    </div>
 
-<section class="panel" id="create">
-  <h2>Create an Estimate</h2>
-  <div class="formgrid">
-    <div><label>Business Name</label><input id="business" placeholder="Your business"></div>
-    <div><label>Business Phone</label><input id="phone" placeholder="Phone number"></div>
-    <div><label>Business Email</label><input id="email" type="email" placeholder="Email"></div>
-    <div><label>Quote Number</label><input id="quoteNumber" placeholder="Example: CQ-001"></div>
-    <div><label>Customer Name</label><input id="customer" placeholder="Customer name"></div>
-    <div><label>Job Description</label><input id="job" placeholder="Describe the job"></div>
-    <div><label>Labor Cost ($)</label><input id="labor" type="number" min="0" step="0.01" placeholder="0.00"></div>
-    <div><label>Materials Cost ($)</label><input id="materials" type="number" min="0" step="0.01" placeholder="0.00"></div>
-    <div><label>Tax Rate (%)</label><input id="tax" type="number" min="0" max="100" step="0.01" value="0"></div>
-  </div>
-  <p><label>Notes / Payment Terms</label><textarea id="notes" placeholder="Payment terms or additional information"></textarea></p>
-  <button onclick="createQuote()">Create Quote</button>
-  <button class="green" onclick="saveQuote()">Save Quote</button>
+    <div class="panel">
+      <h2>Create a New Estimate</h2>
+      <div class="grid">
+        <div>
+          <label>Customer Name *</label>
+          <input id="customerName" placeholder="Customer name">
+        </div>
+        <div>
+          <label>Customer Email</label>
+          <input id="customerEmail" type="email" placeholder="customer@email.com">
+        </div>
+        <div>
+          <label>Customer Phone</label>
+          <input id="customerPhone" placeholder="Phone number">
+        </div>
+        <div>
+          <label>Quote Number</label>
+          <input id="quoteNumber" placeholder="Automatically generated">
+        </div>
+      </div>
+      <label>Job Description *</label>
+      <textarea id="jobDescription" placeholder="Describe the work..."></textarea>
+      <div class="grid">
+        <div><label>Labor ($)</label><input id="labor" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Materials ($)</label><input id="materials" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Tax ($)</label><input id="tax" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Notes / Payment Terms</label><input id="notes" placeholder="Payment due upon completion"></div>
+      </div>
+      <p class="total">Total: <span id="quoteTotal">$0.00</span></p>
+      <button onclick="createQuote()">Save Estimate to Cloud</button>
+      <div id="quoteMessage" class="notice hidden"></div>
+    </div>
 
-  <div class="quote" id="result">
-    <h2>ClearQuote Estimate</h2>
-    <p id="businessOut"></p>
-    <p id="contactOut"></p>
-    <p id="numberOut"></p>
-    <p id="customerOut"></p>
-    <p id="jobOut"></p>
-    <p id="laborOut"></p>
-    <p id="materialsOut"></p>
-    <p id="taxOut"></p>
-    <h2 id="totalOut"></h2>
-    <p id="notesOut"></p>
-    <button onclick="window.print()">Print / Save PDF</button>
-    <div class="approval">
-      <h3>Customer Approval</h3>
-      <label>Customer Full Name</label>
-      <input id="signature" placeholder="Type full name">
+    <div class="panel">
+      <h2>Saved Quotes</h2>
+      <div id="quotesList" class="muted">Loading your quotes...</div>
+    </div>
+  </section>
+
+  <section id="customerScreen" class="panel hidden">
+    <h1>ClearQuote Estimate</h1>
+    <p class="muted">Review the estimate below. You can approve it without creating an account.</p>
+    <div id="customerQuote">Loading estimate...</div>
+    <div id="approvalArea" class="hidden">
+      <h2>Approve This Estimate</h2>
+      <label>Type your full name as your signature</label>
+      <input id="customerSignature" placeholder="Full name">
       <label>Approval Date</label>
       <input id="approvalDate" type="date">
-      <button class="green" onclick="approveQuote()">Approve Quote</button>
-      <p id="approvalStatus"></p>
+      <button onclick="approveCustomerQuote()">Approve Estimate</button>
     </div>
-  </div>
-</section>
-
-<section class="panel" id="saved">
-  <h2>Saved Quotes</h2>
-  <div id="savedQuotes">No saved quotes yet.</div>
-</section>
-
-<section id="pricing">
-  <h2>Simple Pricing</h2>
-  <div class="plans">
-    <div class="plan">
-      <h3>Free</h3><div class="price">$0/month</div>
-      <p>Create estimates</p><p>Save quotes on your device</p><p>Print and save PDFs</p>
-      <button onclick="alert('You are using the free plan!')">Current Plan</button>
-    </div>
-    <div class="plan">
-      <h3>Pro</h3><div class="price">$9/month</div>
-      <p>Everything in Free</p><p>Cloud quote storage</p><p>Customer sharing</p><p>Business branding</p>
-      <button onclick="alert('Pro subscriptions are coming soon!')">Coming Soon</button>
-    </div>
-    <div class="plan">
-      <h3>Business</h3><div class="price">$19/month</div>
-      <p>Everything in Pro</p><p>Team accounts</p><p>Business analytics</p><p>Priority support</p>
-      <button onclick="alert('Business subscriptions are coming soon!')">Coming Soon</button>
-    </div>
-  </div>
-</section>
+    <div id="customerMessage" class="notice hidden"></div>
+  </section>
 </main>
 
-<footer>ClearQuote © 2027 — Simple business tools.</footer>
-
 <script>
-let currentQuote = null;
+/* Replace these two values with your own Supabase details. */
+const SUPABASE_URL = "https://pfxunsnmpsyikdilzgjo.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_WiQ5UPayoeDDpKR-kpUSpA_1pYKN047";
 
-function getSaved() {
-  try {
-    const data = JSON.parse(localStorage.getItem("clearquote") || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const FUNCTION_URL = SUPABASE_URL + "/functions/v1/customer-quote";
 
-function updateDashboard() {
-  const saved = getSaved();
-  document.getElementById("totalQuotes").textContent = saved.length;
-  document.getElementById("approvedQuotes").textContent =
-    saved.filter(q => q.approved).length;
+let currentUser = null;
+let savedQuotes = [];
 
-  const revenue = saved.reduce((sum, q) => sum + Number(q.total || 0), 0);
-  document.getElementById("potentialRevenue").textContent =
-    "$" + revenue.toFixed(2);
-}
-
-function createQuote() {
-  const business = document.getElementById("business").value.trim();
-  const customer = document.getElementById("customer").value.trim();
-  const job = document.getElementById("job").value.trim();
-  const labor = Number(document.getElementById("labor").value);
-  const materials = Number(document.getElementById("materials").value);
-  const tax = Number(document.getElementById("tax").value || 0);
-
-  if (!business || !customer || !job) {
-    alert("Please enter your business, customer, and job details.");
-    return;
-  }
-
-  if (
-    document.getElementById("labor").value === "" ||
-    document.getElementById("materials").value === "" ||
-    !Number.isFinite(labor) ||
-    !Number.isFinite(materials) ||
-    !Number.isFinite(tax) ||
-    labor < 0 || materials < 0 || tax < 0 || tax > 100
-  ) {
-    alert("Please enter valid costs and a tax rate between 0 and 100.");
-    return;
-  }
-
-  const total = (labor + materials) * (1 + tax / 100);
-
-  currentQuote = {
-    id: Date.now().toString(),
-    business,
-    phone: document.getElementById("phone").value.trim(),
-    email: document.getElementById("email").value.trim(),
-    quoteNumber: document.getElementById("quoteNumber").value.trim(),
-    customer,
-    job,
-    labor,
-    materials,
-    tax,
-    total,
-    notes: document.getElementById("notes").value.trim(),
-    date: new Date().toLocaleDateString(),
-    approved: false,
-    signature: "",
-    approvalDate: ""
-  };
-
-  document.getElementById("businessOut").textContent = "From: " + business;
-  document.getElementById("contactOut").textContent =
-    [currentQuote.phone, currentQuote.email].filter(Boolean).join(" | ");
-  document.getElementById("numberOut").textContent =
-    currentQuote.quoteNumber ? "Quote #: " + currentQuote.quoteNumber : "";
-  document.getElementById("customerOut").textContent = "Customer: " + customer;
-  document.getElementById("jobOut").textContent = "Job: " + job;
-  document.getElementById("laborOut").textContent = "Labor: $" + labor.toFixed(2);
-  document.getElementById("materialsOut").textContent = "Materials: $" + materials.toFixed(2);
-  document.getElementById("taxOut").textContent = "Tax: " + tax + "%";
-  document.getElementById("totalOut").textContent = "Estimated total: $" + total.toFixed(2);
-  document.getElementById("notesOut").textContent = currentQuote.notes;
-  document.getElementById("signature").value = "";
-  document.getElementById("approvalDate").value = "";
-  document.getElementById("approvalStatus").textContent = "";
-
-  const result = document.getElementById("result");
-  result.style.display = "block";
-  result.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function saveQuote() {
-  if (!currentQuote) {
-    alert("Create a quote first!");
-    return;
-  }
-
-  const saved = getSaved();
-  saved.push({ ...currentQuote });
-  localStorage.setItem("clearquote", JSON.stringify(saved));
-
-  showSavedQuotes();
-  updateDashboard();
-  alert("Quote saved successfully!");
-}
-
-function approveQuote() {
-  const signature = document.getElementById("signature").value.trim();
-  const date = document.getElementById("approvalDate").value;
-
-  if (!currentQuote) {
-    alert("Create a quote first.");
-    return;
-  }
-
-  if (!signature || !date) {
-    alert("Enter the customer's name and approval date.");
-    return;
-  }
-
-  currentQuote.approved = true;
-  currentQuote.signature = signature;
-  currentQuote.approvalDate = date;
-
-  const status = document.getElementById("approvalStatus");
-  status.textContent = "Approved by " + signature + " on " + date;
-
-  const saved = getSaved();
-  const index = saved.findIndex(q => q.id === currentQuote.id);
-
-  if (index !== -1) {
-    saved[index] = { ...currentQuote };
-    localStorage.setItem("clearquote", JSON.stringify(saved));
-  }
-
-  showSavedQuotes();
-  updateDashboard();
-}
-
-function downloadQuote(quote) {
-  const win = window.open("", "_blank");
-  if (!win) {
-    alert("Please allow pop-ups to print your quote.");
-    return;
-  }
-
-  const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
-  })[char]);
-
-  win.document.write(`
-    <!DOCTYPE html>
-    <html><head><title>ClearQuote Estimate</title></head>
-    <body style="font-family:Arial;padding:40px">
-      <h1>ClearQuote Estimate</h1>
-      <h2>${safe(quote.business)}</h2>
-      <p>Phone: ${safe(quote.phone)}</p>
-      <p>Email: ${safe(quote.email)}</p>
-      <p>Quote #: ${safe(quote.quoteNumber)}</p>
-      <p>Customer: ${safe(quote.customer)}</p>
-      <p>Job: ${safe(quote.job)}</p>
-      <p>Labor: $${Number(quote.labor).toFixed(2)}</p>
-      <p>Materials: $${Number(quote.materials).toFixed(2)}</p>
-      <p>Tax: ${safe(quote.tax)}%</p>
-      <h2>Estimated Total: $${Number(quote.total).toFixed(2)}</h2>
-      <p>${safe(quote.notes)}</p>
-      ${quote.approved ? `<p>Approved by ${safe(quote.signature)} on ${safe(quote.approvalDate)}</p>` : ""}
-    </body></html>
-  `);
-
-  win.document.close();
-  win.print();
-}
-
-function showSavedQuotes() {
-  const saved = getSaved();
-  const area = document.getElementById("savedQuotes");
-  area.replaceChildren();
-
-  if (saved.length === 0) {
-    area.textContent = "No saved quotes yet.";
-    updateDashboard();
-    return;
-  }
-
-  saved.forEach((quote, index) => {
-    const card = document.createElement("div");
-    card.className = "saved-card";
-
-    const heading = document.createElement("h3");
-    heading.textContent = quote.customer || "Customer";
-
-    const details = document.createElement("p");
-    details.textContent = (quote.job || "Job") +
-      " — $" + Number(quote.total || 0).toFixed(2);
-
-    const date = document.createElement("small");
-    date.textContent = "Saved " + (quote.date || "");
-
-    const approval = document.createElement("p");
-    approval.textContent = quote.approved
-      ? "Approved by " + quote.signature + " on " + quote.approvalDate
-      : "Awaiting approval";
-
-    const download = document.createElement("button");
-    download.textContent = "Download PDF";
-    download.onclick = () => downloadQuote(quote);
-
-    const remove = document.createElement("button");
-    remove.textContent = "Delete";
-    remove.className = "danger";
-    remove.onclick = () => {
-      const current = getSaved();
-      current.splice(index, 1);
-      localStorage.setItem("clearquote", JSON.stringify(current));
-      showSavedQuotes();
-    };
-
-    card.append(heading, details, date, approval, download, remove);
-    area.appendChild(card);
+function money(value) {
+  return Number(value || 0).toLocaleString("en-US", {
+    style: "currency", currency: "USD"
   });
-
-  updateDashboard();
 }
 
-showSavedQuotes();
-updateDashboard();
+function showMessage(id, message, isError = false) {
+  const el = document.getElementById(id);
+  el.textContent = message;
+  el.classList.remove("hidden", "error");
+  if (isError) el.classList.add("error");
+}
+
+function hideMessage(id) {
+  document.getElementById(id).classList.add("hidden");
+}
+
+function getNumber(id) {
+  return Math.max(0, Number(document.getElementById(id).value) || 0);
+}
+
+function calculateTotal() {
+  const total = getNumber("labor") + getNumber("materials") + getNumber("tax");
+  document.getElementById("quoteTotal").textContent = money(total);
+  return total;
+}
+
+["labor", "materials", "tax"].forEach(id => {
+  document.getElementById(id).addEventListener("input", calculateTotal);
+});
+
+function showScreen(screen) {
+  ["authScreen", "appScreen", "customerScreen"].forEach(id =>
+    document.getElementById(id).classList.add("hidden")
+  );
+  document.getElementById(screen).classList.remove("hidden");
+}
+
+async function signUp() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if (!email || password.length < 6) {
+    return showMessage("authMessage", "Enter a valid email and a password with at least 6 characters.", true);
+  }
+
+  const { error } = await db.auth.signUp({ email, password });
+  if (error) return showMessage("authMessage", error.message, true);
+
+  showMessage("authMessage", "Account created. If email confirmation is enabled, check your email, confirm your account, then sign in.");
+}
+
+async function signIn() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error) return showMessage("authMessage", error.message, true);
+  currentUser = data.user;
+  await loadApp();
+}
+
+async function signOut() {
+  await db.auth.signOut();
+  currentUser = null;
+  showScreen("authScreen");
+  document.getElementById("headerStatus").textContent = "Simple business estimates";
+}
+
+async function loadApp() {
+  if (!currentUser) return;
+  showScreen("appScreen");
+  document.getElementById("headerStatus").textContent = currentUser.email || "Signed in";
+
+  const { data: profile } = await db.from("profiles")
+    .select("business_name").eq("id", currentUser.id).maybeSingle();
+
+  if (profile?.business_name) {
+    document.getElementById("businessName").value = profile.business_name;
+  }
+  await loadQuotes();
+}
+
+async function saveProfile() {
+  const businessName = document.getElementById("businessName").value.trim();
+  const { error } = await db.from("profiles").upsert({
+    id: currentUser.id,
+    business_name: businessName,
+    email: currentUser.email
+  });
+  if (error) return showMessage("quoteMessage", error.message, true);
+  showMessage("quoteMessage", "Business name saved.");
+}
+
+async function createQuote() {
+  hideMessage("quoteMessage");
+  const customerName = document.getElementById("customerName").value.trim();
+  const job = document.getElementById("jobDescription").value.trim();
+
+  if (!customerName || !job) {
+    return showMessage("quoteMessage", "Enter the customer's name and job description.", true);
+  }
+
+  const { data: customer, error: customerError } = await db.from("customers")
+    .insert({
+      user_id: currentUser.id,
+      name: customerName,
+      email: document.getElementById("customerEmail").value.trim() || null,
+      phone: document.getElementById("customerPhone").value.trim() || null
+    })
+    .select("id").single();
+
+  if (customerError) return showMessage("quoteMessage", customerError.message, true);
+
+  const total = calculateTotal();
+  const quoteNumber = document.getElementById("quoteNumber").value.trim()
+    || "CQ-" + Date.now().toString().slice(-8);
+
+  const { data: quote, error: quoteError } = await db.from("quotes")
+    .insert({
+      user_id: currentUser.id,
+      customer_id: customer.id,
+      quote_number: quoteNumber,
+      job_description: job,
+      labor: getNumber("labor"),
+      materials: getNumber("materials"),
+      tax: getNumber("tax"),
+      total,
+      notes: document.getElementById("notes").value.trim(),
+      status: "pending"
+    })
+    .select("id,share_token").single();
+
+  if (quoteError) {
+    return showMessage("quoteMessage", quoteError.message, true);
+  }
+
+  showMessage("quoteMessage", "Estimate saved! Your customer approval link is ready below.");
+  const link = location.origin + location.pathname + "?quote=" + quote.share_token;
+  document.getElementById("quoteMessage").innerHTML =
+    "Estimate saved!<br><br><a href=\"" + link + "\" target=\"_blank\">" + link + "</a><br>" +
+    "<button onclick=\"copyLink('" + link + "')\">Copy Customer Link</button>";
+
+  ["customerName","customerEmail","customerPhone","quoteNumber","jobDescription","notes"].forEach(id =>
+    document.getElementById(id).value = ""
+  );
+  ["labor","materials","tax"].forEach(id => document.getElementById(id).value = "0");
+  calculateTotal();
+  await loadQuotes();
+}
+
+async function copyLink(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    showMessage("quoteMessage", "Customer link copied!");
+  } catch {
+    showMessage("quoteMessage", "Copy failed. Select and copy the link manually.", true);
+  }
+}
+
+async function loadQuotes() {
+  const { data, error } = await db.from("quotes")
+    .select("id,quote_number,job_description,total,status,created_at,share_token,customers(name)")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    document.getElementById("quotesList").textContent = error.message;
+    return;
+  }
+
+  savedQuotes = data || [];
+  const approved = savedQuotes.filter(q => q.status === "approved");
+  const potential = savedQuotes
+    .filter(q => q.status !== "approved")
+    .reduce((sum, q) => sum + Number(q.total || 0), 0);
+
+  document.getElementById("totalQuotes").textContent = savedQuotes.length;
+  document.getElementById("approvedQuotes").textContent = approved.length;
+  document.getElementById("potentialRevenue").textContent = money(potential);
+
+  const list = document.getElementById("quotesList");
+  if (!savedQuotes.length) {
+    list.textContent = "No estimates yet. Create your first estimate above.";
+    return;
+  }
+
+  list.innerHTML = savedQuotes.map(q => {
+    const link = location.origin + location.pathname + "?quote=" + q.share_token;
+    const customer = q.customers?.name || "Customer";
+    return `
+      <div class="quote">
+        <strong>${escapeHTML(q.quote_number || "Estimate")}</strong>
+        <div>${escapeHTML(customer)} — ${money(q.total)}</div>
+        <div class="muted">${escapeHTML(q.job_description || "")}</div>
+        <p><span class="muted">Status: ${escapeHTML(q.status || "pending")}</span></p>
+        <button onclick="copyLink('${link}')">Copy Customer Link</button>
+      </div>`;
+  }).join("");
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[char]));
+}
+
+async function callCustomerFunction(payload) {
+  const response = await fetch(FUNCTION_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY
+    },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not load the estimate.");
+  return result;
+}
+
+async function loadCustomerQuote(token) {
+  showScreen("customerScreen");
+  try {
+    const result = await callCustomerFunction({ action: "get", token });
+    const q = result.quote;
+    document.getElementById("customerQuote").innerHTML = `
+      <p><strong>From:</strong> ${escapeHTML(document.getElementById("businessName").value || "ClearQuote business")}</p>
+      <p><strong>Customer:</strong> ${escapeHTML(result.customer_name)}</p>
+      <p><strong>Quote Number:</strong> ${escapeHTML(q.quote_number || "")}</p>
+      <p><strong>Job:</strong> ${escapeHTML(q.job_description || "")}</p>
+      <p><strong>Labor:</strong> ${money(q.labor)}</p>
+      <p><strong>Materials:</strong> ${money(q.materials)}</p>
+      <p><strong>Tax:</strong> ${money(q.tax)}</p>
+      <p class="total">Total: ${money(q.total)}</p>
+      <p><strong>Notes:</strong> ${escapeHTML(q.notes || "None")}</p>
+      <p class="muted">Status: ${escapeHTML(q.status || "pending")}</p>
+      ${q.status === "approved" ? "<div class='notice'>This estimate has already been approved.</div>" : ""}
+    `;
+
+    if (q.status !== "approved") {
+      document.getElementById("approvalArea").classList.remove("hidden");
+      document.getElementById("approvalDate").value =
+        new Date().toISOString().slice(0,10);
+    }
+  } catch (error) {
+    showMessage("customerMessage", error.message, true);
+    document.getElementById("customerQuote").textContent = "This estimate could not be found.";
+  }
+}
+
+async function approveCustomerQuote() {
+  const token = new URLSearchParams(location.search).get("quote");
+  const signature = document.getElementById("customerSignature").value.trim();
+  const approvalDate = document.getElementById("approvalDate").value;
+
+  if (!signature || !approvalDate) {
+    return showMessage("customerMessage", "Enter your name and approval date.", true);
+  }
+
+  try {
+    await callCustomerFunction({
+      action: "approve",
+      token,
+      signature,
+      approval_date: approvalDate
+    });
+    document.getElementById("approvalArea").classList.add("hidden");
+    showMessage("customerMessage", "Thank you! Your estimate has been approved.");
+    await loadCustomerQuote(token);
+  } catch (error) {
+    showMessage("customerMessage", error.message, true);
+  }
+}
+
+async function startApp() {
+  const token = new URLSearchParams(location.search).get("quote");
+
+  if (token) {
+    await loadCustomerQuote(token);
+    return;
+  }
+
+  const { data } = await db.auth.getSession();
+  if (data.session?.user) {
+    currentUser = data.session.user;
+    await loadApp();
+  } else {
+    showScreen("authScreen");
+  }
+
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      currentUser = session.user;
+      loadApp();
+    } else {
+      currentUser = null;
+      showScreen("authScreen");
+    }
+  });
+}
+
+startApp();
 </script>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
-const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-</script>
-
 </body>
 </html>
